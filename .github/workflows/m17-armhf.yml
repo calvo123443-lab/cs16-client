@@ -37,8 +37,7 @@ jobs:
           run: |
             set -eux
             git config --global --add safe.directory '*'
-            git -C 3rdparty/yapb fetch --unshallow origin
-
+            
             cmake -S . -B build-armhf \
               -G Ninja \
               -DCMAKE_BUILD_TYPE=Release \
