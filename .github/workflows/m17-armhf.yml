@@ -1,0 +1,58 @@
+
+name: Build CS16Client for M17 ARMHF
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build-armhf:
+    name: Compile for ARMv7 32-bit
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Download source code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Prepare artifact folder
+        run: mkdir -p artifacts
+
+      - name: Build on ARMv7
+        uses: uraimo/run-on-arch-action@v3
+        with:
+          arch: armv7
+          distro: ubuntu22.04
+          githubToken: ${{ github.token }}
+
+          dockerRunArgs: |
+            --volume "${PWD}/artifacts:/artifacts"
+
+          install: |
+            apt-get update
+            apt-get install -y build-essential cmake ninja-build python3 git libfontconfig-dev
+
+          run: |
+            set -eux
+
+            git -C 3rdparty/yapb fetch --unshallow origin
+
+            cmake -S . -B build-armhf \
+              -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DBUILD_CLIENT=ON \
+              -DBUILD_MAINUI=ON \
+              -DBUILD_SERVER=ON
+
+            cmake --build build-armhf --parallel 2
+
+            cd build-armhf
+            cpack -G TGZ -B /artifacts
+
+      - name: Upload compiled files
+        uses: actions/upload-artifact@v4
+        with:
+          name: CS16Client-M17-ARMHF
+          path: artifacts/*.tar.gz
